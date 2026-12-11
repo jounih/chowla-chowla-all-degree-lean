@@ -1,0 +1,396 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs}
+\usepackage[margin=1.25in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\C}{\mathbb C}\newcommand{\Q}{\mathbb Q}\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}\newcommand{\Z}{\mathbb Z}
+\newcommand{\Ray}{\mathcal L}\newcommand{\Core}{\mathcal B}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\numberwithin{equation}{section}
+\title[Differential transcendence of power theta series]{Differential Transcendence of $\sum_{n\ge0}q^{n^d}$ for Every Integer Degree $d\ge3$, Formally Verified in Lean 4}
+\author{Jouni Helminen}
+\date{December 11, 2026}
+\hypersetup{pdfauthor={Jouni Helminen},pdftitle={Differential Transcendence of Power Theta Series for Every Integer Degree at Least Three}}
+\begin{document}
+\begin{abstract}
+For every integer $d\ge3$, the series $\Theta_d(q)=\sum_{n\ge0}q^{n^d}$ satisfies no nontrivial algebraic differential equation over $\C(q)$, as conjectured by Chowla and Chowla in 1984.
+Poisson summation expresses its regular part at $q=1$ as a sum of oriented saddle integrals. In odd degree the endpoint contributes a Laplace transform whose density becomes bounded after conjugate frequencies are paired. Separating equal complex exponential rates and retaining one extreme ray converts a differential relation into an identity of marked power series. The prime modes yield a Vandermonde determinant of arbitrary size. In degree two the Gaussian rates have rational rank one, in agreement with Jacobi's third-order equation. The proof for all $d\ge3$ is formalized in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+For every integer $d\ge3$, the series $\Theta_d(q)=\sum_{n\ge0}q^{n^d}$ is differentially transcendental over $\C(q)$. The question originates in a note of P.~Chowla and S.~Chowla \cite{cc}, who contrasted the series on squares with those on higher powers. Their series starts at $n=1$. Translation by $1$ acts invertibly on the zeroth jet and fixes the higher jets. The two formulations are thus equivalent.
+
+The cubic question appears in the work of Lipshitz and Rubel \cite{lr91} and as Conjecture~2.6 in Pak's ICM survey \cite{pak}. The support has successive quotients $(1+1/n)^d$ tending to one, outside the Hadamard-gap regime of the Lipshitz--Rubel gap theorem \cite{lr86}. Natural boundaries alone also permit differential equations, as the square series illustrates. Costin and Huang \cite{ch} studied the boundary asymptotics of lacunary Dirichlet series, including power exponents. In another setting, Bostan, Di~Vizio and Raschel \cite{bdr} use difference equations to establish differential transcendence for combinatorial generating functions.
+
+Our argument works at one cusp, with its parameter restricted to positive real values. An important issue is what survives multiplication of the Fourier expansion. Several products can have the same complex exponential rate. They must first be added, since an equation can cancel their sum without cancelling the individual products. On one boundary ray of the rates we can describe \emph{all} these coincidences by factorizing the frequency into an $r$-free part and an $r$th power, where $r=d-1$. It is this arithmetic information that gives independent variables in which to differentiate the putative equation.
+
+We thank Igor Pak for making available an exposition of the cubic argument and its extension to quartics \cite[Theorems~1.2 and~2.1]{pak26}. For any quartic in $\Q[x]$ that is integer-valued on $\N_0$ and has positive leading coefficient, the characteristic series of its nonnegative values is differentially transcendental over $\C(q)$, even on restricting the inputs to a nonempty union of residue classes modulo a positive integer. Each value is counted once. For the monomials $x^d$, we give a single Lean~4 proof covering every integer $d\ge3$.
+
+The Lean declaration is \texttt{CubicTheta.AllD.chowla\_chowla\_all\_degrees}.
+It takes only the degree and its lower bound. Independent kernel replay uses
+\texttt{leanchecker}. The transitive axiom report consists of \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}, with no proof placeholders or custom axioms in the proof. Section~\ref{sec:lean} gives the coordinate definitions and reproduction command.
+
+\section{Exact statement and the quadratic boundary}
+\begin{theorem}\label{main}
+Let $d\ge3$ be an integer. In $\C[[q]]$, the countable family
+\[
+ q,\quad \Theta_d,\quad \Theta_d',\quad \Theta_d'',\quad \ldots
+\]
+is algebraically independent over $\C$.
+\end{theorem}
+Here differentiation is ordinary formal differentiation in $q$. Every potential equation uses finitely many of the displayed coordinates. Clearing a common denominator embeds the question over $\C(q)$ into the polynomial ring over $\C$ in these coordinates. Conversely, a polynomial identity gives a differential equation since no nonzero polynomial in $q$ alone vanishes. The coefficient of each power of $q$ in $\Theta_d$ is zero or one. Termwise differentiation converges on compact subsets of the unit disk at every order, so the same conclusion holds for analytic identities there.
+
+\subsection{Why this does not prove too much}
+Put $y=2\Theta_2-1$ and $y_j=(q\,d/dq)^j y$. Jacobi's equation for the bilateral theta constant has the form \cite{ohyama}
+\[
+ (y^2y_3-15yy_1y_2+30y_1^3)^2
+ +32(yy_2-3y_1^2)^3-y^{10}(yy_2-3y_1^2)^2=0 .
+\]
+Substitution of $y=2\Theta_2-1$ therefore gives an algebraic equation of order three over $\C(q)$. To see where the argument changes, apply Gaussian summation:
+\[
+ \sum_{n\in\Z}e^{-tn^2}=\sqrt{\pi/t}\sum_{k\in\Z}e^{-\pi^2k^2/t}.
+\]
+All the exponential factors are integral powers of $e^{-\pi^2/t}$. Even distinct primes yield rationally proportional rates. Marking each Fourier index separately would allow a formal derivative to distinguish products that the function itself identifies.
+
+For $d\ge3$, the principal rates are constant multiples of $k^{1+1/r}$. They still lie on a single \emph{geometric} ray, but the rates at distinct primes are linearly independent over $\Q$. An equation in $J$ jet coordinates can therefore be tested in $J$ independent directions for every finite $J$. The distinction concerns rational rank: even a finite sum of exponentials with rationally independent rates satisfies the linear equation obtained by multiplying their first-order annihilators.
+
+\subsection{The functions on the positive ray}
+Throughout put $r=d-1$, $p>0$, $t=p^{-r}$, and define
+\begin{equation}\label{regular}
+ q(p)=e^{-t},\qquad
+ Y(p)=\Theta_d(q(p))-\tfrac12-\Gamma(1+1/d)p^{r/d}.
+\end{equation}
+The subtractions account for the origin of the lattice and the integral of the zero Fourier mode. We shall write
+\[
+ \Ray F(p)=p\int_0^\infty e^{-pu}F(u)\,du .
+\]
+Three facts are needed. First, each nonzero-frequency saddle contributes an exponential times $\sqrt p$ times such a transform, with nonzero leading coefficient. Second, the part left after removing the saddles has the same transform representation without the square root. Third, polynomials in these functions admit exact coefficient separation by complex rate. Sections 3 and 4 establish the first two facts. Section 5 proves the third and uses it to exclude a differential equation.
+
+\section{Saddles and continuation of the incident sheets}
+For a positive frequency $k$ set
+\[
+ b_k=(2\pi k/d)^{1/r},\qquad \kappa_k=b_k^d,\qquad
+ \phi(v)=v^d-di v.
+\]
+The change of variable $x=p b_k v$ makes $t x^d-2\pi i k x=p\kappa_k\phi(v)$. Its upper saddles and their critical values are
+\begin{equation}\label{saddles}
+ \alpha_\ell=\frac{(4\ell+1)\pi}{2r},\quad c_\ell=e^{i\alpha_\ell},
+ \quad A_\ell=-ri c_\ell,\qquad 0\le\ell<\lfloor d/2\rfloor .
+\end{equation}
+Indeed $c_\ell^r=i$, $\phi'(c_\ell)=0$, and $\Re A_\ell=r\sin\alpha_\ell>0$. In particular the physical rate in $p$ is $\kappa_k A_\ell$. For a general real coefficient $a>0$ of $x^d$, the saddle has location $(2\pi k/(da))^{1/r}c_\ell$ and the critical value is $a^{-1/r}\kappa_k A_\ell$.
+
+\begin{lemma}[Incident inverse sheets]\label{sheets}
+Write $P(w)=w^d-dw+r$. At $w=1$ there is a holomorphic chart $V$ with $V(0)=1$, $V'(0)=\sqrt{2/(dr)}$ and $P(V(s))=s^2$. Its two determinations over the negative real ray extend separately to holomorphic inverses $g_\pm$ on $\Re\zeta<0$. On either sheet,
+\[
+ \zeta\,g_\pm'(\zeta)^2\longrightarrow0\qquad (|\zeta|\to\infty,\ \Re\zeta<0).
+\]
+\end{lemma}
+\begin{proof}
+Factor $P(1+x)=x^2 Q(x)$, where $Q(0)=dr/2$. Choose the positive square root at zero and invert $x\sqrt{Q(x)}$ near zero. For continuation, the critical points satisfy $w^r=1$, and their images are $r(1-w)$. Among critical points only $w=1$ maps to the closed left half-plane. The polynomial is proper. About each regular value take disjoint inverse neighborhoods at every preimage. After shrinking the target disk these exhaust its preimage, since otherwise properness gives a missing limit point in the fiber. This proves the covering property. Lifting over the simply connected open half-plane continues either incidence germ uniquely from a negative base point. The lift is holomorphic by local inversion. Finally,
+\[
+ \zeta g'(\zeta)^2=P(g(\zeta))/P'(g(\zeta))^2 .
+\]
+Escape of $\zeta$ forces escape of $g(\zeta)$. The denominator has degree $2d-2>d$.
+\end{proof}
+
+\subsection{Orientation at infinity}
+Use $g_+(-u)=V(i\sqrt u)$ near $u=0$, and take the conjugate value for $g_-$. The former has argument in $(0,\pi/d)$ for all $u>0$. Indeed $P(\rho)\ge0$ on the positive real axis, $P(0)>0$, and on the other bounding ray $\Im P(\rho e^{i\pi/d})=-d\rho\sin(\pi/d)<0$. Continuity prevents exit. As $u\to\infty$, $g_+(-u)^d/(-u)\to1$, which within this wedge forces $\arg g_+(-u)\to\pi/d$. The lower sheet has limit $-\pi/d$.
+
+The two curves $c_\ell g_\pm(-u)$ thus end at angles $\alpha_\ell\pm\pi/d$. The lower limit lies strictly inside the decay sector centered at $2\pi\ell/d$, and the upper inside its neighbor centered at $2\pi(\ell+1)/d$. Indeed in both comparisons the angular difference is $(\alpha_\ell-\pi/2)/d$, of absolute value less than $\pi/(2d)$. We orient the path along the upper sheet \emph{toward} the saddle and along the lower sheet \emph{away}. Its primitive increment is the lower endpoint value minus the upper one.
+
+\subsection{Rotation in the phase plane}
+Since $\phi(c_\ell w)=A_\ell+c_\ell^dP(w)$, the positive descent parameter $\phi-A_\ell=u$ corresponds to $\zeta=u/c_\ell^d$. Both this ray and the negative real ray are strictly inside $\Re\zeta<0$. Connect $-R$ to $R/c_\ell^d$ by a straight segment. On it $\Re\zeta\le-\delta R$ and $\Re(c_\ell^d\zeta)\ge\eta R$ for some $\delta,\eta>0$: each inequality holds at both endpoints and is affine along the segment. For $L=p\kappa_k$ the absolute primitive increment along either lifted segment is at most
+\[
+ R\,|1+c_\ell^{-d}|\,\sup_\zeta |g'(\zeta)|e^{-L\eta R},
+\]
+where the supremum is over the segment. Lemma~\ref{sheets} makes this tend to zero. Both near endpoints tend to the same saddle, so the oriented integral on the two rotated sheets has exactly the same value as on the labeled pair. This argument compares limiting primitives and requires no identification of different paths inside a sector.
+
+\subsection{Removing the square root}
+Write $v_\pm(u)=c_\ell g_\pm(u/c_\ell^d)$ on the rotated ray and set
+\[
+ G_\ell(u)=\sqrt u\,[v_-'(u)-v_+'(u)] .
+\]
+The sign is fixed by the preceding orientation. Locally $v_\pm$ have the form $c_\ell V(\pm h\sqrt u)$ with $h^2=c_\ell^{-d}$ and a consistent choice of the sign of $h$. The expression for $G_\ell$ contains the even part of $V'$ in $h\sqrt u$. It extends analytically through $u=0$ with nonzero value. It is analytic at every positive point by continuation and tends to zero at infinity by Lemma~\ref{sheets}. Consequently the wave equals
+\begin{equation}\label{waveintegral}
+ W_{\ell k}=p b_k e^{-p\kappa_k A_\ell}
+       \int_0^\infty e^{-p\kappa_k u}u^{-1/2}G_\ell(u)\,du .
+\end{equation}
+In particular both the singularity at zero and the integral at infinity are absolutely integrable with the displayed exponential weight.
+
+Define the beta average
+\[
+ H_\ell(v)=\frac1{\sqrt\pi}\int_0^1
+       G_\ell(vs)\frac{ds}{\sqrt{s(1-s)}} .
+\]
+On a small complex neighborhood of any $v\ge0$ the segment of integration lies in a fixed tube of holomorphy of $G_\ell$ about $[0,v]$. Compactness and the integrable beta weight give holomorphy there. Also $\|H_\ell\|_\infty\le\sqrt\pi\|G_\ell\|_\infty$ on the ray and $H_\ell(0)=\sqrt\pi G_\ell(0)$. Convolving $u^{-1/2}G_\ell(u)$ with $u^{-1/2}/\sqrt\pi$ gives exactly $H_\ell$. Laplace transformation, using $\int_0^\infty e^{-Lu}u^{-1/2}du=\sqrt{\pi/L}$, gives
+\begin{equation}\label{wave}
+ W_{\ell k}(p)= D_k\sqrt p\,e^{-p\lambda_{\ell k}}
+      \Ray[H_\ell(\cdot/\kappa_k)](p),\qquad
+ D_k=b_k/\sqrt{\kappa_k},\quad \lambda_{\ell k}=A_\ell\kappa_k .
+\end{equation}
+Here $D_k=b_k^{1-d/2}$ is nonzero and bounded uniformly in $k$. Division of all kernels by $1+\max_\ell\|H_\ell\|_\infty$ and multiplication of the prefactors by the same number gives the unit bound used in Lean.
+
+\section{Exact contour deformation and Poisson summation}
+Let $f_t(x)=e^{-t|x|^d}$. Its first two derivatives are integrable and continuous, including at zero since $d\ge3$. Its periodization converges uniformly on compact intervals by exponential decay. Two integrations by parts give $O_t((1+|k|)^{-2})$ for the Fourier coefficients, so the Fourier series of the periodization converges absolutely to it. At zero this is Poisson summation. With the positive Fourier sign and the normalization in \eqref{regular}, it reads
+\begin{equation}\label{poisson}
+ Y(p)=\sum_{k\ge1}\int_{\R}e^{-t|x|^d+2\pi i kx}\,dx .
+\end{equation}
+Indeed $2\Theta_d-1$ is the bilateral sum and the integral at $k=0$ is $2\Gamma(1+1/d)t^{-1/d}$. Evenness of $f_t$ pairs $k$ and $-k$, cancelling the factor $1/2$.
+
+\subsection{Primitive limits and even degrees}
+At fixed $k$, take the entire primitive vanishing at zero of
+$e^{-t z^d+2\pi i k z}$ and denote its limit on the ray of angle $2\pi j/d$ by $V_j$. This limit exists by exponential decay. A curve escaping to infinity with limiting angle strictly inside that sector gives the same limit: join the curve endpoint to the central ray on a circle of radius $R$. Throughout the intervening arc $\Re z^d\ge\epsilon R^d$ eventually, for some $\epsilon>0$. The primitive difference is bounded by $2\pi R\exp(-t\epsilon R^d+2\pi kR)$, which tends to zero. The radial tail on the central ray tends to zero as well.
+
+The two sheets in Section 3 now give, with their orientation,
+\[
+ W_{\ell k}=V_\ell-V_{\ell+1}.
+\]
+For $d=2m$ the full upper chain has $m$ saddles. Adding their increments leaves $V_0-V_m$, the integral from $-\infty$ to $+\infty$. Thus
+\begin{equation}\label{even}
+ Y(p)=\sum_{k\ge1}\sum_{\ell=0}^{m-1}W_{\ell k}(p)
+ \qquad(d=2m).
+\end{equation}
+For example, in degree six the three increments are $V_0-V_1$, $V_1-V_2$, and $V_2-V_3$. The middle saddle, whose action is real, occurs once. No primitive at the origin remains. The change of scale in \eqref{waveintegral} is also the identity that transports the unit-frequency construction to arbitrary $k$: substituting $x=y/k$ in a Fourier integral replaces $p$ by $p k^{d/r}$ and contributes $1/k$.
+
+\subsection{The half-line in odd degree}
+Let $d$ be odd, $m_*=\lfloor(d+1)/4\rfloor$ and $\beta=2\pi m_*/d$. The absolute value in \eqref{poisson} requires a split at zero. On the positive half-line the phase is polynomial. The negative half contributes its complex conjugate. The first $m_*$ oriented saddles telescope to $V_0-V_{m_*}$. Consequently, with the dependence on $k$ restored,
+\begin{align}
+ Y(p)&=B(p)+2\Re\sum_{k\ge1}\sum_{\ell<m_*}W_{\ell k}(p),\label{odd}\\
+ B(p)&=\sum_{k\ge1}2\Re V_{m_*}(p,k),\qquad
+ V_{m_*}(p,k)= e^{i\beta}\int_0^\infty
+       e^{-t x^d+2\pi i k e^{i\beta}x}\,dx .\nonumber
+\end{align}
+The sum over $\ell$ begins at zero. In degrees three and five there is just one such saddle. The endpoint rays are respectively $2\pi/3$ and $2\pi/5$. The factor $e^{i\beta}$ in the integral is the oriented differential. In particular the leading endpoint contribution $i/(2\pi k)$ is purely imaginary; summing the unpaired endpoints would lose absolute convergence.
+
+\begin{proposition}[Endpoint Laplace identity]\label{endpoint}
+For every odd $d\ge3$ there are a constant $C$ and a function $F$ analytic near each point of $[0,\infty)$, with $|F|\le1$ there, such that
+\[
+ B(p)= C\,\Ray F(p)\qquad\text{for every }p>0 .
+\]
+\end{proposition}
+\begin{proof}
+Start at zero with the inverse $g(0)=0$ of $E(z)=z-i z^d$. A critical point satisfies $id z^{d-1}=1$ and has critical value $(1-1/d)z$. None of those values is real, since a real critical value would force $z$ real. Properness and path lifting along the real axis therefore continue the inverse, locally analytically, with
+\begin{equation}\label{J}
+ J(v)=g'(v)=(1-id g(v)^{d-1})^{-1},\qquad J(0)=1 .
+\end{equation}
+Write $g(v)=R e^{i\theta}$ for $v>0$. It never vanishes there. Taking imaginary parts gives $R\sin\theta=R^d\cos(d\theta)$. The initial expansion $g(v)=v+i v^d+O(v^{2d-1})$ selects $0<\theta<\pi/(2d)$. The equation prevents an exit through either boundary. As $v\to\infty$, $R\to\infty$, so $\cos(d\theta)\to0$ and $\theta\to\pi/(2d)$.
+
+Put $b=2\pi k$, $c=b^{1/r}$, $s=c^d=b^{d/r}$. If $d\equiv3\bmod4$ set $w=g$, and if $d\equiv1\bmod4$ set $w(v)=\overline{g(v)}$ on the real axis. In both cases $w+i^d w^d=v$, and the physical path
+\[
+ z(u)=i p c\, w(u/s),\qquad u\ge0 ,
+\]
+satisfies $t z(u)^d-i b z(u)=pu$. Its argument tends to $\pi/2+\pi/(2d)$ in the former case and $\pi/2-\pi/(2d)$ in the latter, exactly $\beta$ in each case. The sector connector above identifies its primitive limit with $V_{m_*}$. Since $z'(u)=ip w'(u/s)/b$ we obtain
+\begin{equation}\label{paired}
+ 2\Re V_{m_*}(p,k)=b^{-1}\Ray[L_d J(\cdot/s)](p),
+ \qquad L_d z=2(-1)^{(d-1)/2}\Im z .
+\end{equation}
+The inverse derivative is bounded on compact intervals and decays at infinity by \eqref{J}. This justifies the improper change of variable at both endpoints.
+
+We first identify the locally analytic density. On a disk about each real argument take the holomorphic germ of $J$. With $\epsilon=(-1)^{(d-1)/2}$ and $f(v)=-i\epsilon(J(v)-1)$, the paired function on that disk is
+\[
+ f(v)+\overline{f(\overline v)} .
+\]
+Reflection conjugates Taylor coefficients about the real center, hence preserves holomorphy. On real arguments this gives $L_dJ$, because $L_d(1)=0$. The analytic divided difference $(J(v)-1)/v$ is bounded near zero. On every fixed bounded disk about a real $u\ge0$, all sufficiently large $k$ therefore give a uniformly convergent tail with majorant $O((1+|u|)/(bs))$, after shrinking the disk for the finitely many other terms. The sum
+\[
+ D(u)=\sum_{k\ge1} b^{-1}L_dJ(u/s)
+\]
+extends analytically about every point of the closed ray.
+
+There is also a bound independent of $u$. Put $h=r/d$. For $R=|g(x)|\ge1$ one has $x\le R+R^d\le2R^d$ and $|1-idg(x)^r|\ge dR^r-1\ge R^r$. Thus $x^h |J(x)|$ is bounded at infinity. At zero $L_dJ(x)=O(x)$. Combining the two estimates and continuity on the intervening compact interval gives a constant $M$ such that
+\[
+ |L_dJ(x)|\le M\,\frac{x^h}{(1+x^h)^2}\qquad(x>0).
+\]
+Since $s^h=b$, each term in $D(u)$ is bounded by $M y/(b+y)^2$, $y=u^h$. For $y>0$ the entire series of absolute values is bounded by
+\begin{equation}\label{telescope}
+ M\sum_{k=1}^\infty \frac{y}{(y+k)^2}
+ \le M\sum_{k=1}^\infty
+     \left(\frac{y}{y+k-1}-\frac{y}{y+k}\right)=M .
+\end{equation}
+At zero each summand vanishes. Multiplication by $p e^{-pu}$ now gives an integrable majorant for every $p>0$. Summing \eqref{paired} inside the integral proves the assertion with $C=1+M$ and $F=D/C$.
+\end{proof}
+
+\section{Separation of rates and exclusion of differential equations}
+Write $\lambda_{\ell k}=\kappa_1 A_\ell k^{d/r}$. For odd $d$, include the conjugate waves in the index set, with conjugate kernels and prefactors. Each direction has positive real part. By \eqref{even}, \eqref{odd} and Proposition~\ref{endpoint}, for all $p>0$ the regular part is a sum of these waves and a single background $B$, identically zero in even degree.
+
+\subsection{Jets of Laplace transforms}
+A ray kernel is a function analytic near each point of $[0,\infty)$ with $|F(u)|\le C e^{Du}$ on the ray. Call $p^{a+n}\Ray F(p)$, considered near $+\infty$, a term of class $a\bmod\Z$ ($n\in\Z$). Constants belong to class zero since $\Ray 1=1$. Differentiation preserves each class after finite addition: differentiating the integral multiplies its integrand by $-u$, and differentiating the outside power lowers its exponent by one. For convolution $(F*G)(u)=\int_0^u F(v)G(u-v)\,dv$, Fubini gives
+\[
+ (\Ray F)(\Ray G)=p\Ray(F*G),\qquad
+ p^n\Ray F=p^{n+1}\Ray(1*F).
+\]
+Convolution preserves exponential type (enlarge the exponent to absorb $u$) and local analyticity: on a tube about $[0,u_0]$ use $v=su$, $0\le s\le1$, and dominated holomorphic integration. The second identity aligns finitely many exponents in one residue class. Thus products add classes, and finite sums in a single class have a single representative.
+
+Let $U_{\ell k j}(p)=e^{p\lambda_{\ell k}}\partial_p^j W_{\ell k}(p)$. Formula~\eqref{wave} puts $U_{\ell k j}$ in class $1/2$ and $B^{(j)}$ in class zero. More precisely,
+\begin{equation}\label{jetlim}
+ p^{-1/2}U_{\ell k j}(p)\ \longrightarrow\
+ D_k H_\ell(0)(-\lambda_{\ell k})^j .
+\end{equation}
+Indeed $p^{3/2}\int e^{-pu}H_\ell(u/\kappa_k)\,du$ has leading term $\sqrt p H_\ell(0)$ by $v=pu$ and dominated convergence. Each derivative applied to this stripped factor costs one power of $p$: after Leibniz expansion, $\int_0^\infty e^{-pu}u^m du=m!p^{-m-1}$ bounds every term. Derivatives on the exponential supply the indicated powers of $-\lambda_{\ell k}$. Uniformly in $k$ and $p\ge1$ this gives
+\begin{equation}\label{budget}
+ |U_{\ell k j}(p)|\le C_j p^{1/2}(1+k^{2j}) .
+\end{equation}
+Here $d/r\le 2$ and $D_k$ is bounded. Restoring the exponential gives summable bounds locally uniformly for every differentiated series on $p\ge1$ (and on compact subintervals of $p>0$ with adjusted constants).
+
+\begin{lemma}[Separation]\label{sep}
+If a polynomial in finitely many jets of $Y$ vanishes eventually, every coefficient obtained by grouping its expansion by the full complex rate vanishes as a germ at $+\infty$.
+\end{lemma}
+\begin{proof}
+Each monomial contains only a bounded number of waves. Their real rates are positive, tend to infinity with $k$, and lie in finitely many families. Thus only finitely many products of modes lie below any fixed real rate. Combine all products of a given complex rate $\sigma+i\omega$ into a coefficient $A_{\sigma,\omega}(p)$, after stripping the exponential. Each coefficient is a finite sum in the classes $0$ and $1/2$. If a ray kernel is nonzero, some first Taylor coefficient at zero is nonzero, by analytic continuation along the ray. If its order is $a$, then $p^a\Ray F(p)\to F^{(a)}(0)$. To see this, subtract its first Taylor term on $[0,\delta]$, bound the remainder by $C u^{a+1}$, and use exponential type for the integral over $[\delta,\infty)$. Consequently each nonzero class representative has a nonzero leading power. The leading powers of different classes cannot cancel.
+
+Write the distinct real rates in increasing order as $\sigma_i$, including zero, and $C_i(p)=\sum_\omega e^{-i\omega p} A_{\sigma_i,\omega}(p)$. From \eqref{budget} and the polynomial bounds on background jets, there exist $K$ and $b_i\ge0$ with $\sum b_i<\infty$ and $|C_i(p)|\le p^K b_i e^{\sigma_i}$ for large $p$. Indeed weight each individual stripped bound by $e^{-\Re\lambda_{\ell k}}$; the resulting budgets are summable, and products of a bounded number of summable budgets remain summable. Group those absolute budgets at each $\sigma_i$.
+
+If any coefficient survives, take its first real rate $\sigma_j$. Earlier groups vanish on a common tail. For every real $v$, the part strictly beyond $\sigma_j$, scaled by $p^v e^{p\sigma_j}$, is bounded by
+\[
+ \Big(\sum_{i>j}b_i\Big) e^{\sigma_{j+1}}
+ p^{v+K} e^{-p(\sigma_{j+1}-\sigma_j)}\longrightarrow0 .
+\]
+Here $p\ge1$ allows one to reserve $e^{\sigma_i}$ from the budget. An empty tail has bound zero. The identity consequently forces $p^v C_j(p)\to0$ for every $v$. Scale so that the largest surviving leading power in $C_j$ has exponent zero. A nonempty finite sum $\sum_\omega c_\omega e^{-i\omega p}$ with distinct frequencies and nonzero coefficients would tend to zero. To isolate a chosen $\omega_0$, for each other $\omega$ apply $S(p)\mapsto S(p+\tau)-e^{-i\omega\tau}S(p)$ with $\tau=\pi/|\omega-\omega_0|$. Each operation preserves convergence to zero, kills the $\omega$ term and multiplies the chosen term by a nonzero scalar. The surviving exponential has constant positive modulus. This contradiction proves the lemma.
+\end{proof}
+
+\subsection{The extreme ray and its arithmetic}
+The principal direction $A_0$ has smallest argument among the active directions. For even $d$ this follows from \eqref{saddles}. For odd $d$ the active upper-chain angles have $\alpha_\ell<\pi/2$ ($\ell<m_*$), and reflection adds the conjugates of their actions. All active arguments are in $(-\pi/2,\pi/2)$ and the minimum is attained only once. The real linear functional
+\[
+ z\longmapsto\Im(z/A_0)
+\]
+is therefore nonnegative on the monoid of sums of active rates and is zero precisely on its principal face $\R_{\ge0}A_0$. In particular, a sum lies on the face if and only if each summand does. Discarding terms off that face commutes with multiplication. This is essential in higher degrees, where cancellation of interior actions can involve more than one saddle.
+
+\begin{lemma}[Besicovitch \cite{bes}]\label{beslemma}
+For $r\ge2$, let $\Core_r$ consist of the positive integers divisible by no $r$th power of a prime. The family $(b^{1/r})_{b\in\Core_r}$ is linearly independent over $\Q$. The same holds with exponent $1+1/r$.
+\end{lemma}
+\begin{proof}
+Take a finite relation $\sum a_b b^{1/r}=0$, fix one index $c$, and multiply by $c^{(r-1)/r}$. The $c$-term is $a_c c$. For $b\ne c$, $N=c^{r-1}b$ is not an $r$th power: its prime valuations modulo $r$ are those of $b$ minus those of $c$, and the valuations of both lie between $0$ and $r-1$. Set $k=\gcd(r,(v_\ell(N))_{\ell\mid N})$, $s=r/k$, $u=N^{1/k}$. Then $s>1$ and $u$ is no rational $l$th power for a prime $l\mid s$.
+
+For clarity, the minimal polynomial of the positive radical $u^{1/s}$ is $T^s-u$. Indeed all roots of every monic factor of degree $m$ have modulus $u^{1/s}$, so the absolute constant coefficient gives $u^{m/s}\in\Q$ for a rational factor. Writing $m/s=a/e$ in lowest terms, B\'ezout's identity gives $u^{1/e}\in\Q$. If $e>1$, any prime divisor of $e$ would contradict the choice of $k$. Hence $m=s$ for a nonconstant irreducible factor. The trace of $N^{1/r}$ is zero by the coefficient of $T^{s-1}$, and remains zero on taking trace from any common finite extension containing the radicals. Taking that trace of the twisted relation leaves only $[E:\Q]a_c c=0$. Varying $c$ proves the assertion. Multiplying each radical by its nonzero rational index proves the second part.
+\end{proof}
+
+Every $k$ factors uniquely as $b h^r$ with $b\in\Core_r$. On the face its rate is
+\[
+ \lambda_{0k}=\kappa_1 A_0\, b^{d/r} h^d .
+\]
+Thus replacing a wave at $k$ by the monomial $z_b^{h^d}$ records the entire rate: products coincide in rate precisely when the exponents agree at every $b$. Fix distinct primes $b_1,\ldots,b_J$, retain their variables and set all other marks to zero. This specialization also respects products since exponents are nonnegative. All the resulting series have coefficients in the ring $R$ of complex-valued germs at $+\infty$. Only finitely many terms enter any fixed coefficient.
+
+\subsection{The marked Jacobian}
+Let $F_j$ denote the marked jet, for $0\le j<J$. Its constant coefficient is $B^{(j)}$, and its coefficient at $z_{b_i}^{h^d}$ is $U_{0,b_i h^r,j}$ for $h\ge1$. Lemma~\ref{sep} and the face projection imply
+\begin{equation}\label{marked}
+ P(Y,\ldots,Y^{(J-1)})=0\ \text{eventually}
+ \quad\Longrightarrow\quad P(F_0,\ldots,F_{J-1})=0
+ \quad\text{in }R[[z_{b_1},\ldots,z_{b_J}]] .
+\end{equation}
+The constant matrix of the Jacobian $(\partial_{z_{b_i}}F_j)$ is $(U_{0,b_i,j})$. Only $h=1$ enters. Dividing each row by $\sqrt p$ gives, by \eqref{jetlim}, the limiting determinant
+\[
+ \prod_{i=1}^J D_{b_i}H_0(0)
+ \prod_{1\le i<i'\le J}(\lambda_{0 b_i}-\lambda_{0 b_{i'}})\ne0.
+\]
+Every prefactor is nonzero and the nodes are distinct. Thus the determinant of the constant matrix is nonvanishing on some tail, where its reciprocal defines a germ. It is a unit in $R$. Its counterpart in the formal power series ring is a unit as well, by recursive inversion about the constant term. This argument works even though $R$ can have zero divisors.
+
+If there were any nonzero polynomial relation on the marked jets, choose one of minimal total degree. Differentiate in all $J$ marks. The Jacobian times the column of evaluated partial derivatives of the polynomial is zero. The inverse matrix forces all these evaluations to vanish. Minimality implies that the polynomial partial derivatives themselves are zero. In characteristic zero the polynomial is constant, and a nonzero complex constant has nonzero germ. This proves that the regular part has no autonomous algebraic differential equation on any tail.
+
+\subsection{Returning to the formal variable}
+Suppose a nonzero polynomial $Q$ in $q,\Theta_d,\Theta_d',\ldots$ evaluates to zero as a formal series. The coefficient of $q^n$ in $\Theta_d^{(j)}$ has modulus at most $(n+1)\cdots(n+j)\le j!(n+1)^j$. Hence evaluation in the open disk respects all Cauchy products and derivatives. Write $v_0=q(p)$, $v_{j+1}=\Theta_d^{(j)}(q(p))$. Among relations on a finite initial list of these functions choose one of least total degree. Its highest occurring index $m$ is positive since $q(p)$ is nonconstant. The separant $S=Q_{v_m}$ is a nonzero polynomial of smaller degree. Its evaluation is nonzero at some $p_0>0$.
+
+Near $p_0$ adjoin to $v_0,\ldots,v_m$ three coordinates
+\[
+ u=1/p,\qquad a=p^{r/d},\qquad w=1/S(v).
+\]
+Their derivatives are polynomial in these coordinates. Indeed $v_0'=ru^d v_0$, $v_i'=v_0' v_{i+1}$ for $1\le i<m$, and $u'=-u^2$, $a'=(r/d)ua$. The two remaining equations follow by differentiation:
+\[
+ v_m'=-w\sum_{i<m}Q_{v_i}(v)v_i',\qquad
+ w'=-w^2\sum_{i\le m}S_{v_i}(v)v_i'.
+\]
+Now $Y=v_1-\tfrac12-\Gamma(1+1/d)a$ is polynomial in this state of dimension $N=m+4$. Iteration of its polynomial vector field expresses $Y,\ldots,Y^{(N)}$ as $N+1$ polynomials in $N$ variables. Their algebraic dependence over $\C$ gives a nonzero constant-coefficient polynomial relation on the interval. Real analyticity extends this relation over the connected positive ray. This contradicts \eqref{marked} and proves Theorem~\ref{main}.
+
+\subsection{The direct argument for the nome coordinates}
+There is also a direct passage from a relation in $\C[[q]]$ to a marked Jacobian over $\C[q]$. We give it to specify exactly the specialization used by the final Lean declaration. Evaluate $q$ as the germ $q(p)$; this embeds $\C[q]$ in $R$ since $q$ varies on every tail. Restore the elementary terms in \eqref{regular} and apply the triangular differential operator
+\[
+ D_q=\frac{p^d e^{p^{-r}}}{r}D_p .
+\]
+Its $j$th power has top coefficient $(p^d e^{p^{-r}}/r)^j$ and lower coefficients of order $O(p^{dj-1})$ for $j>0$. This follows inductively: each lower-order term differentiates a power of $p$ or an exponential in $p^{-r}$ at least once, losing at least one power of $p$. More explicitly all coefficients are finite sums of powers $p^a$ times $e^{m p^{-r}}$.
+
+For this direct computation separation uses finitely many classes modulo $\Z$, with denominators dividing $2d$. The pole $p^{r/d}$ is in that lattice, and the factors $e^{m p^{-r}}$ belong to class zero. Indeed for $n\ge0$ the transform of $u^n/n!$ is $p^{-n}$, so the exponential is represented by the entire kernel
+\[
+ \sum_{l\ge0}\frac{m^l u^{rl}}{l!\,(rl)!}.
+\]
+It has exponential type on the positive ray, for example by bounding $|m|^l/l!$ by $e^{|m|}$. The same representation works for the polynomial coefficients in $q(p)$. Group terms in each residue class before taking the largest leading power. The proof of Lemma~\ref{sep} then applies verbatim, with finitely many disjoint residue classes. Restoring the pole and the constant changes only the degree-zero mark.
+
+In the direct normalization the core $b$ carries the weight $b^{1/r}$, so that mode $b h^r$ has exponent $b h^d$ in its mark. Each row for a selected prime $b_i$ has the common factor $b_i z_{b_i}^{b_i-1}$. Upon removing it the constant matrix contains the fundamental $q$-jet amplitudes. Divide its $j$th column by $p^{dj+1/2}$. Its limiting entries are $D_{b_i}H_0(0)(-\lambda_{0 b_i}/r)^j$ by \eqref{jetlim} and the triangular formula. The stripped determinant has unit constant term. The removed monomial is a non-zero-divisor even over the germ ring, since multiplication shifts coefficient indices injectively. The adjugate now annihilates all evaluated partial derivatives exactly as above. In a minimal relation over $\C[q]$ use degree in the jet variables; a remaining nonzero polynomial in $q$ cannot vanish in $R$. This proves the desired independence directly. The implementation specializes a simultaneous dilation theorem to the single dilation $q\mapsto q$.
+
+\section{Lean 4 formalization and independent verification}\label{sec:lean}
+In namespace \texttt{CubicTheta.AllD} the declaration reads
+\begin{quote}\small
+\texttt{theorem chowla\_chowla\_all\_degrees (d : }$\N$\texttt{) (hd : 3 }$\le$\texttt{ d) :}\\
+\hspace*{1em}\texttt{AlgebraicIndependent }$\C$\texttt{ (thetaDCoordinates d)}
+\end{quote}
+The power series \texttt{thetaD d} has coefficient $1$ at $k$ if some natural $n$ satisfies $n^d=k$ and coefficient $0$ otherwise. Since $d>0$ the map $n\mapsto n^d$ is injective. The declaration \texttt{thetaDCoordinates d} is \texttt{seriesCoordinates (thetaD d)}, where
+\[
+ \begin{aligned}\texttt{seriesCoordinates}\ S\ (0)&=\texttt{PowerSeries.X},\\
+ \texttt{seriesCoordinates}\ S\ (j+1)&=
+       (\texttt{PowerSeries.derivative})^{[j]}(S).\end{aligned}
+\]
+The superscript $[j]$ denotes iteration, including the identity at $j=0$. Algebraic independence means injectivity of polynomial evaluation. Section~2 identifies this conclusion with differential transcendence over $\C(q)$.
+
+\subsection{Dependencies}
+All module names below lie under \texttt{PakStokes.AllD}. The analytic modules also use the Laplace algebra from the cubic development.
+\begin{itemize}
+\item \texttt{UniversalThimble} and \texttt{GeneralDegreeInstance} give the physical critical value, local square chart, inverse sheets and weighted decay. \texttt{BesicovitchCore} supplies the radical independence used in prime marking.
+\item \texttt{ContourIdentity} turns the two incident lifts into the analytic beta kernel and proves the primitive limit. It also contains a separate quartic construction. \texttt{AllEvenAndAllD} labels the two incident sectors and telescopes the whole-line or half-line chain. Its even theorem is unconditional.
+\item \texttt{OddEndpointLaplace} imports the half-line result and identifies the remaining physical endpoint for all $p>0$ by \texttt{odd\_endpoint\_laplace\_pos}. Its eventual version supplies the background and the bounds on all its derivatives.
+\item \texttt{ExtremeRayProjection} and \texttt{TrackedWaves} implement the face and marked algebra. \texttt{AllDFormalTransfer} contains both the autonomous reduction and the nome chain rule. \texttt{AllDThetaDTrans} uses the latter in the direct Jacobian proof.
+\item \texttt{PakStokesAllDUnconditional} splits on parity. In even degree it uses the whole-line theorem. In odd degree it supplies the endpoint identity to the conditional half-line theorem. No analytic witness is an argument of the public theorem.
+\end{itemize}
+
+\subsection{Reproduction}
+The companion verification release (\url{https://github.com/jounih/chowla-chowla-all-degree-lean}, tag \texttt{v1.0.0}) contains the Lean project, its verification script \texttt{verify\_all\_degrees\_lean.sh}, and \texttt{verify\_paper.py}. With elan, Git and Python~3 installed, run the following command from the repository root.
+\begin{verbatim}
+./verify_all_degrees_lean.sh
+\end{verbatim}
+The project pins Lean~4.36.0 and Mathlib revision \texttt{fc4f59e5}. The script builds the target, imports it in a new Lean process and checks the exact response to \texttt{\#print axioms}. The reported axiom list is
+\begin{center}\texttt{[propext, Classical.choice, Quot.sound]}\end{center}
+It then runs \texttt{leanchecker} separately on the project modules in the target's local import closure. 
+The same target can be built directly in the Lean project:
+\begin{verbatim}
+lake build +PakStokes.AllD.PakStokesAllDUnconditional
+\end{verbatim}
+For example, the complete import needed to query the result is
+\begin{verbatim}
+import PakStokes.AllD.PakStokesAllDUnconditional
+#print axioms CubicTheta.AllD.chowla_chowla_all_degrees
+\end{verbatim}
+
+\subsection{Numerical checks of orientation and normalization}
+The companion program \texttt{verify\_paper.py} tests the individual contour increments as well as their sum. For the negative phase ray one can dispense with numerical inversion of a polynomial. If $w=\rho e^{i\theta}$, its upper incident branch has the parametrization
+\[
+ 0<\theta<\pi/d,\qquad
+ \rho=\left(\frac{d\sin\theta}{\sin(d\theta)}\right)^{1/r},
+ \qquad
+ \rho'=\frac{\rho}{r}\bigl(\cot\theta-d\cot(d\theta)\bigr).
+\]
+Indeed the radius equation is $\Im P(w)=0$, and the initial and limiting angles identify the sheet by Section~3. The program integrates the difference of the lower and upper differentials in this parameter. It compares the complex result, before pairing or summing, with two straight arms leaving the physical saddle parallel to the two valley centers. The sector argument in Section~4 permits this translation. Reversing either orientation changes the result of this test.
+
+For the complete Poisson sum the straight arms can instead be fixed at their unit-frequency positions. On these paths $\Im z>0$, so the sum of $e^{2\pi i k z}$ for $k\ge1$ is $1/(e^{-2\pi i z}-1)$. On the odd endpoint ray subtract $1$ from $e^{-t x^d}$ before summing: its removed integral, including the oriented differential, equals $i/(2\pi k)$ and vanishes on pairing. The resulting quotient is integrable since its numerator vanishes to order $d$ at the origin. This avoids truncation of the algebraically decaying odd-frequency tail.
+
+At $p=1$ the program compares this integral with the original lattice sum after the two subtractions in \eqref{regular}. The table gives absolute discrepancies rounded upwards to one significant digit, at 62 decimal digits of working precision. The first two columns take maxima over $k=1,2$ and, for the individual increments, over all incident saddles. These checks are independent of the kernel verification.
+\begin{center}
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$d$ & Individual increment & Fourier mode & Poisson sum\\
+\midrule
+3 & $2\cdot10^{-64}$ & $4\cdot10^{-65}$ & $2\cdot10^{-63}$\\
+4 & $2\cdot10^{-63}$ & $8\cdot10^{-65}$ & $5\cdot10^{-64}$\\
+5 & $3\cdot10^{-62}$ & $2\cdot10^{-61}$ & $2\cdot10^{-63}$\\
+6 & $1\cdot10^{-44}$ & $2\cdot10^{-44}$ & $2\cdot10^{-58}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Acknowledgment.}
+AI tools assisted with exploration, manuscript preparation, and the Lean formalization.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}
